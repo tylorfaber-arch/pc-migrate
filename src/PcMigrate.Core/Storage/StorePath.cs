@@ -33,12 +33,12 @@ public static class StorePath
     /// <summary>Turns a store path into a full local path under <paramref name="root"/>.</summary>
     public static string ToLocal(string root, string storePath)
     {
-        if (!IsSafe(storePath)) throw new InvalidDataException($"Unsafe path in migration store: '{storePath}'");
+        if (!IsSafe(storePath)) throw new InvalidDataException($"The backup has a file path that points outside it, so it wasn't used: '{storePath}'");
 
         var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + Path.DirectorySeparatorChar;
         var full = Path.GetFullPath(Path.Combine(rootFull, storePath.Replace('/', Path.DirectorySeparatorChar)));
         if (!full.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"Path escapes the migration store: '{storePath}'");
+            throw new InvalidDataException($"The backup has a file path that points outside it, so it wasn't used: '{storePath}'");
         return full;
     }
 

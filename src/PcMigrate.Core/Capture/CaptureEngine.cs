@@ -41,7 +41,7 @@ public sealed class CaptureEngine(ISystemProbe probe, IMigrationLog log, IAppPla
             if (manifest.Warnings.Count < MaxWarningsInManifest) manifest.Warnings.Add(message);
         }
 
-        log.Info($"Found {inventory.Users.Count} user(s) and {inventory.Apps.Count} program(s). Capturing: {string.Join(", ", users.Select(u => u.UserName))}");
+        log.Info($"Found {inventory.Users.Count} user(s) and {inventory.Apps.Count} program(s). Saving files for: {string.Join(", ", users.Select(u => u.UserName))}");
         if (offline is not null && OperatingSystem.IsWindows()) CheckDriveHealth(offline.Root, Warn);
 
         var snapshots = new Dictionary<string, IDisposable>(StringComparer.OrdinalIgnoreCase);
@@ -164,7 +164,7 @@ public sealed class CaptureEngine(ISystemProbe probe, IMigrationLog log, IAppPla
             foreach (var app in manifest.Apps.Where(a => a.Method == AppMethod.Manual))
                 log.Info($"To install by hand: {app.Name} ({app.Reason})");
             if (unchanged > 0) log.Info($"{unchanged:N0} of the files hadn't changed since the last backup, so they were kept as they were.");
-            log.Info($"Captured {files:N0} files ({FormatBytes(bytes)}). Writing manifest...");
+            log.Info($"Captured {files:N0} files ({FormatBytes(bytes)}). Finishing up...");
             await sink.CompleteAsync(manifest, ct);
             var manual = manifest.Apps.Count(a => a.Method == AppMethod.Manual);
             log.Info($"Done: {files:N0} files ({FormatBytes(bytes)}), {manifest.Apps.Count - manual} program(s) saved, " +

@@ -15,5 +15,5 @@ public static class Json
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
 
     public static T Deserialize<T>(string json) =>
-        JsonSerializer.Deserialize<T>(json, Options) ?? throw new InvalidDataException("Empty JSON document.");
+        JsonSerializer.Deserialize<T>(json, Options) ?? throw new InvalidDataException("A pc-migrate file was empty.");
 }

@@ -79,7 +79,7 @@ internal static class Wire
     public static async Task<string> ReadStringAsync(Stream s, CancellationToken ct)
     {
         var length = await ReadInt32Async(s, ct);
-        if (length < 0 || length > MaxString) throw new InvalidDataException($"Bad string length {length} from the other PC.");
+        if (length < 0 || length > MaxString) throw new InvalidDataException("The other PC sent something this PC didn't understand. Check both PCs have the same version of pc-migrate.");
         var bytes = new byte[length];
         await s.ReadExactlyAsync(bytes, ct);
         return Encoding.UTF8.GetString(bytes);
@@ -116,7 +116,7 @@ internal sealed class ChunkedReadStream(Stream inner) : Stream
                 Aborted = true;
                 throw new FileTransferAbortedException();
             }
-            if (next < 0 || next > Wire.MaxChunk) throw new InvalidDataException($"Bad chunk size {next} from the other PC.");
+            if (next < 0 || next > Wire.MaxChunk) throw new InvalidDataException("The other PC sent something this PC didn't understand. Check both PCs have the same version of pc-migrate.");
             _remaining = next;
         }
         var read = await inner.ReadAsync(buffer[..Math.Min(buffer.Length, _remaining)], ct);

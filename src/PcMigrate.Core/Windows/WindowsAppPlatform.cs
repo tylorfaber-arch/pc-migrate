@@ -20,7 +20,7 @@ public sealed class WindowsAppPlatform(IMigrationLog log) : IAppPlatform
             var rows = WingetList.Parse(result.Output);
             if (rows.Count == 0)
             {
-                log.Warn($"winget didn't list any programs (exit {result.ExitCode}), so nothing can be reinstalled automatically.");
+                log.Warn($"Windows' app installer (winget) didn't list any programs, so nothing can be reinstalled automatically.");
                 return null;
             }
             return rows;
