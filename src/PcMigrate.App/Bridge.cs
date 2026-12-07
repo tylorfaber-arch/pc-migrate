@@ -121,7 +121,7 @@ internal sealed class Bridge(Form form, CoreWebView2 web) : IDisposable
         "saveKeys" => await Task.Run(SaveKeys),
         "driveHealth" => await Task.Run(() => HealthReader.All().Select(HealthView).ToList()),
         "close" => CloseWindow(),
-        _ => throw new InvalidOperationException($"Unknown command {cmd}"),
+        _ => throw new NotSupportedException($"Unknown bridge command {cmd}"),
     };
 
     private async Task<object> Init()
@@ -1177,8 +1177,30 @@ internal sealed class Bridge(Form form, CoreWebView2 web) : IDisposable
         System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused or System.Net.Sockets.SocketError.TimedOut } =>
             "Couldn't reach the new PC. Check it's still showing the pairing code and that both PCs are on the same network.",
         System.Net.Sockets.SocketException s => $"Network problem: {s.Message}",
-        _ => ex.Message,
+        // pc-migrate's own messages are written for people. Anything else is a bug or a .NET
+        // message full of internal names, so it goes to a log file and the person gets a plain line.
+        InvalidOperationException or IOException or InvalidDataException or UnauthorizedAccessException
+            or System.Security.Cryptography.CryptographicException or StoreLockedException
+            or HttpRequestException or TimeoutException => ex.Message,
+        ArgumentException { ParamName: null } => ex.Message,
+        _ => Unexpected(ex),
     };
+
+    private static readonly string ErrorLog = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "pc-migrate", "errors.log");
+
+    private static string Unexpected(Exception ex)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ErrorLog)!);
+            File.AppendAllText(ErrorLog, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {ex}{Environment.NewLine}{Environment.NewLine}");
+            return $"pc-migrate hit a problem it didn't expect, and stopped. The details are saved in {ErrorLog}.";
+        }
+        catch (Exception logEx) when (logEx is IOException or UnauthorizedAccessException)
+        {
+            return "pc-migrate hit a problem it didn't expect, and stopped.";
+        }
+    }
 
     private static string Summary(long files, long bytes, TimeSpan time, int warnings)
     {

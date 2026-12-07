@@ -101,7 +101,7 @@ public class NetworkTests
         await Wire.WriteStringAsync(s, "../../outside.txt", default);
 
         var ex = await Assert.ThrowsAsync<InvalidDataException>(() => receiving.WaitAsync(TimeSpan.FromSeconds(30)));
-        Assert.Contains("unsafe path", ex.Message);
+        Assert.Contains("points outside the backup", ex.Message);
         Assert.False(File.Exists(Path.Combine(store.Path, "..", "..", "outside.txt")));
     }
 

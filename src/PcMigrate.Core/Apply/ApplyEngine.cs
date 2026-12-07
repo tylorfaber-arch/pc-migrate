@@ -92,7 +92,7 @@ public sealed class ApplyEngine(ISystemProbe probe, IMigrationLog log, IAppPlatf
     {
         var manifest = FolderSink.ReadManifest(storeRoot);
         var source = manifest.Inventory;
-        log.Info($"Store from {source.Machine.ComputerName}, captured {source.Machine.CapturedUtc.ToLocalTime():g}, {manifest.Files.Count:N0} files.");
+        log.Info($"Backup from {source.Machine.ComputerName}, made {source.Machine.CapturedUtc.ToLocalTime():g}, {manifest.Files.Count:N0} files.");
 
         var target = probe.GetInventory();
         var result = new ApplyResult();

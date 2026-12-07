@@ -52,7 +52,7 @@ public sealed class NetworkReceiver(string storeRoot, string pairingCode, IMigra
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
             {
-                log.Warn($"Ignored a connection from {remote} that is not pc-migrate: {ex.Message}");
+                log.Warn($"Ignored a connection from {remote} that is not pc-migrate.");
                 continue;
             }
 
@@ -76,10 +76,10 @@ public sealed class NetworkReceiver(string storeRoot, string pairingCode, IMigra
     {
         var magic = new byte[Wire.Magic.Length];
         await stream.ReadExactlyAsync(magic, ct);
-        if (!magic.AsSpan().SequenceEqual(Wire.Magic)) throw new InvalidDataException("Bad greeting.");
+        if (!magic.AsSpan().SequenceEqual(Wire.Magic)) throw new InvalidDataException("Something other than pc-migrate tried to connect.");
         var version = await Wire.ReadByteAsync(stream, ct);
         if (version != Wire.Version)
-            throw new InvalidDataException($"The other PC runs a different pc-migrate version (protocol {version}, this PC uses {Wire.Version}).");
+            throw new InvalidDataException($"The other PC has a different version of pc-migrate. Update pc-migrate on both PCs to the newest version.");
         return Json.Deserialize<Hello>(await Wire.ReadStringAsync(stream, ct));
     }
 
@@ -98,7 +98,7 @@ public sealed class NetworkReceiver(string storeRoot, string pairingCode, IMigra
                 {
                     var path = await Wire.ReadStringAsync(stream, ct);
                     // Reject anything that would land outside the store before touching the disk.
-                    if (!StorePath.IsSafe(path)) throw new InvalidDataException($"The other PC sent an unsafe path: '{path}'");
+                    if (!StorePath.IsSafe(path)) throw new InvalidDataException($"The other PC sent a file path that points outside the backup, so it was refused: '{path}'");
                     var lastWrite = new DateTime(await Wire.ReadInt64Async(stream, ct), DateTimeKind.Utc);
 
                     var chunks = new ChunkedReadStream(stream);
@@ -115,7 +115,7 @@ public sealed class NetworkReceiver(string storeRoot, string pairingCode, IMigra
                     var expected = new byte[32];
                     await stream.ReadExactlyAsync(expected, ct);
                     if (!string.Equals(Convert.ToHexString(expected), written.Sha256, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException($"'{path}' was damaged in transit (checksum mismatch).");
+                        throw new InvalidDataException($"'{path}' was damaged on the way over. Try the move again.");
 
                     received[path] = written.Sha256;
                     files++;
@@ -130,14 +130,14 @@ public sealed class NetworkReceiver(string storeRoot, string pairingCode, IMigra
                     if (missing.Count > 0)
                     {
                         await ReplyAsync(stream, false, $"{missing.Count} file(s) listed in the manifest never arrived.", ct);
-                        throw new InvalidDataException($"{missing.Count} file(s) listed in the manifest never arrived, e.g. {missing[0]}");
+                        throw new InvalidDataException($"{missing.Count} file(s) never arrived, for example {missing[0]}. Try the move again.");
                     }
                     await sink.CompleteAsync(manifest, ct);
                     await ReplyAsync(stream, true, $"Received {files:N0} files.", ct);
                     return manifest;
                 }
                 default:
-                    throw new InvalidDataException($"Unexpected data from the other PC (frame {frame}).");
+                    throw new InvalidDataException($"The other PC sent something this PC didn't understand. Check both PCs have the same version of pc-migrate.");
             }
         }
     }

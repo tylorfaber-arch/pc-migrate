@@ -35,7 +35,7 @@ public sealed class ShadowCopy : IDisposable
         using var output = shadowClass.InvokeMethod("Create", input, null);
 
         var code = Convert.ToUInt32(output["ReturnValue"]);
-        if (code != 0) throw new InvalidOperationException($"Windows could not create a shadow copy of {volume} (error {code}).");
+        if (code != 0) throw new InvalidOperationException($"Windows couldn't take a snapshot of {volume} (error {code}).");
         var id = (string)output["ShadowID"];
 
         using var searcher = new ManagementObjectSearcher(@"\\.\root\cimv2", $"SELECT DeviceObject FROM Win32_ShadowCopy WHERE ID='{id}'");
@@ -43,7 +43,7 @@ public sealed class ShadowCopy : IDisposable
         {
             using (item) return new ShadowCopy(volume, id, (string)item["DeviceObject"]);
         }
-        throw new InvalidOperationException("Shadow copy was created but could not be found.");
+        throw new InvalidOperationException("Windows made a snapshot of the drive but then couldn't find it.");
     }
 
     /// <summary>Converts C:\Users\a\Documents into the same path inside the snapshot.</summary>
